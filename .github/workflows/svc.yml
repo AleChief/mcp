@@ -1,0 +1,28 @@
+name: svc
+on:
+  push:
+    branches: [ci/all, ci/red]
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [memcached-mcp-server, valkey-mcp-server]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: src/${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --all-extras --dev
+      - run: uv run --frozen pytest -q --no-cov
+      - run: uv run --frozen ruff check .
+        if: always()
+      - run: uv run --frozen ruff format --check .
+        if: always()
+      - run: uv run --frozen pyright
+        if: always()
